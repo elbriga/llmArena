@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>LLM Arena</title>
+
+<style>
+    :root {
+        color-scheme: dark;
+        --bg: #0d1117;
+        --panel: #161b22;
+        --input: #0d1117;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --green: #3fb950;
+        --blue: #58a6ff;
+        --red: #f85149;
+        --bubble-a: #132e24;
+        --bubble-b: #152b46;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 14px;
+    }
+
+    .container {
+        max-width: 1200px;
+        margin: auto;
+        padding: 24px;
+    }
+
+    header {
+        margin-bottom: 22px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: -1px;
+    }
+
+    h2 {
+        font-size: 16px;
+        margin: 0 0 16px;
+    }
+
+    .subtitle {
+        color: var(--muted);
+        margin-top: 6px;
+    }
+
+    .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 16px;
+    }
+
+    .models {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .model-a {
+        border-top: 3px solid var(--green);
+    }
+
+    .model-b {
+        border-top: 3px solid var(--blue);
+    }
+
+    .model-a h2 {
+        color: var(--green);
+    }
+
+    .model-b h2 {
+        color: var(--blue);
+    }
+
+    label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        margin: 12px 0 6px;
+    }
+
+    input, textarea, select {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: var(--input);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 7px;
+        font: inherit;
+        outline: none;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+        border-color: var(--blue);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 100px;
+        line-height: 1.6;
+    }
+
+    .options {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 14px;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    button {
+        border: 1px solid var(--border);
+        background: #21262d;
+        color: var(--text);
+        border-radius: 7px;
+        padding: 10px 17px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity .15s;
+    }
+
+    button:hover:not(:disabled) {
+        filter: brightness(1.2);
+    }
+
+    button:disabled {
+        opacity: .35;
+        cursor: not-allowed;
+    }
+
+    button.primary {
+        background: #238636;
+        border-color: #2ea043;
+        color: white;
+    }
+
+    button.danger {
+        background: #482024;
+        border-color: #773237;
+        color: #ff9999;
+    }
+
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    details summary {
+        cursor: pointer;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+
+    .hint {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 9px;
+        line-height: 1.5;
+    }
+
+    .status-panel {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        box-shadow: 0 6px 20px #0003;
+    }
+
+    .status-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 10px;
+    }
+
+    #status {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    #counter {
+        white-space: nowrap;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .progress {
+        height: 6px;
+        background: #30363d;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    #progressBar {
+        height: 100%;
+        width: 0%;
+        background: var(--green);
+        transition: width .3s;
+    }
+
+    .chat {
+        min-height: 350px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 10px 0 50px;
+    }
+
+    .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 100px 20px;
+    }
+
+    .message {
+        max-width: 85%;
+        min-width: 200px;
+        padding: 15px 18px;
+        border-radius: 13px;
+        border: 1px solid transparent;
+    }
+
+    .message.a {
+        align-self: flex-start;
+        background: var(--bubble-a);
+        border-color: #23513b;
+        border-bottom-left-radius: 3px;
+    }
+
+    .message.b {
+        align-self: flex-end;
+        background: var(--bubble-b);
+        border-color: #294e79;
+        border-bottom-right-radius: 3px;
+    }
+
+    .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        margin-bottom: 10px;
+    }
+
+    .message-name {
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .a .message-name {
+        color: var(--green);
+    }
+
+    .b .message-name {
+        color: var(--blue);
+    }
+
+    .message-model {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .message-time {
+        font-size: 11px;
+        color: var(--muted);
+    }
+
+    .message-content {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.75;
+        font-size: 14px;
+    }
+
+    .message-footer {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 12px;
+        text-align: right;
+    }
+
+    .system-message {
+        align-self: center;
+        max-width: 90%;
+        text-align: center;
+        background: #21262d;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        border-radius: 9px;
+        padding: 12px 20px;
+        font-size: 12px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .generating .message-content::after {
+        content: " ▍";
+        animation: blink .8s infinite;
+    }
+
+    @keyframes blink {
+        50% { opacity: 0; }
+    }
+
+    .error {
+        color: var(--red) !important;
+    }
+
+    .toggle {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--muted);
+        margin: 14px 0 0;
+        font-size: 12px;
+    }
+
+    .toggle input {
+        width: auto;
+        accent-color: var(--green);
+    }
+
+    @media (max-width: 700px) {
+        .container {
+            padding: 12px;
+        }
+
+        .models, .options {
+            grid-template-columns: 1fr;
+        }
+
+        .message {
+            max-width: 94%;
+        }
+
+        .panel {
+            padding: 13px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>LLM Arena</h1>
+        <div class="subtitle">
+            Laboratório de conversação entre inteligências artificiais
+        </div>
+    </header>
+
+    <fieldset id="configuration">
+
+        <details class="panel" id="apiSettings" open>
+
+            <summary>Configuração dos modelos</summary>
+
+            <div class="models">
+
+                <div class="panel model-a">
+
+                    <h2>● LLM A</h2>
+
+                    <label for="nameA">Nome</label>
+                    <input id="nameA" value="ChatGPT">
+
+                    <label for="modelA">Modelo</label>
+                    <input id="modelA" value="gpt-6.2-sol">
+
+                    <label for="urlA">Endpoint da API</label>
+                    <input id="urlA" type="url"
+                        value="https://api.openai.com/v1/chat/completions">
+
+                    <label for="keyA">API Key</label>
+                    <input id="keyA" type="password"
+                        autocomplete="off"
+                        spellcheck="false"
+                        placeholder="sk-...">
+
+                </div>
+
+                <div class="panel model-b">
+
+                    <h2>● LLM B</h2>
+
+                    <label for="nameB">Nome</label>
+                    <input id="nameB" value="DeepSeek">
+
+                    <label for="modelB">Modelo</label>
+                    <input id="modelB" value="deepseek-flash">
+
+                    <label for="urlB">Endpoint da API</label>
+                    <input id="urlB" type="url"
+                        value="https://api.deepseek.com/chat/completions">
+
+                    <label for="keyB">API Key</label>
+                    <input id="keyB" type="password"
+                        autocomplete="off"
+                        spellcheck="false"
+                        placeholder="sk-...">
+
+                </div>
+
+            </div>
+
+            <div class="hint">
+                Compatível com APIs no formato OpenAI Chat Completions.
+                As chaves não são salvas no armazenamento do navegador.
+                Deixe a chave vazia caso o servidor não exija autenticação.
+            </div>
+
+        </details>
+
+        <section class="panel">
+
+            <h2>Experimento</h2>
+
+            <label for="initialPrompt">Frase inicial</label>
+
+            <textarea id="initialPrompt"
+                placeholder="Digite a frase que iniciará a conversa...">O que vocês acham da computação quântica?</textarea>
+
+            <div class="options">
+
+                <div>
+                    <label for="generations">Gerações</label>
+                    <input id="generations" type="number"
+                        value="20" min="1" max="1000" step="1">
+                </div>
+
+                <div>
+                    <label for="firstModel">Quem começa?</label>
+                    <select id="firstModel">
+                        <option value="random">Aleatório</option>
+                        <option value="0">LLM A</option>
+                        <option value="1">LLM B</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="maxTokens">
+                        Máximo de tokens por geração
+                    </label>
+                    <input id="maxTokens" type="number"
+                        value="4096" min="128" max="65536" step="1">
+                </div>
+
+            </div>
+
+            <details style="margin-top:18px">
+
+                <summary>Configurações avançadas</summary>
+
+                <label for="systemPrompt">
+                    Prompt de sistema comum aos dois LLMs
+                </label>
+
+                <textarea id="systemPrompt" style="min-height:200px">Você é {self} e está participando de uma conversa com outra inteligência artificial chamada {other}.
+
+Converse diretamente com seu interlocutor, não com o usuário que iniciou o experimento.
+
+Responda naturalmente à mensagem recebida. Explore os argumentos apresentados, questione premissas, desenvolva novas ideias e apresente contrapontos quando houver fundamento.
+
+Não concorde automaticamente com seu interlocutor. Também não discorde artificialmente.
+
+Procure fazer a conversa avançar, evitando repetir argumentos já discutidos. Não encerre a conversa com despedidas ou ofertas de ajuda genéricas.
+
+Você não precisa simular as respostas do outro participante. Escreva somente a sua própria contribuição ao diálogo.
+
+Responda em português.</textarea>
+
+                <label for="contextMode">Contexto da conversa</label>
+
+                <select id="contextMode">
+                    <option value="full">
+                        Histórico completo
+                    </option>
+                    <option value="last">
+                        Somente a última mensagem recebida
+                    </option>
+                </select>
+
+                <label for="deepseekThinking">
+                    Modo de raciocínio DeepSeek
+                </label>
+
+                <select id="deepseekThinking">
+                    <option value="disabled">Desativado</option>
+                    <option value="enabled">Ativado</option>
+                </select>
+
+                <div class="hint">
+                    As variáveis {self} e {other} são substituídas
+                    pelos nomes dos modelos. O histórico completo
+                    aumenta o consumo de tokens ao longo da conversa.
+                </div>
+
+            </details>
+
+        </section>
+
+    </fieldset>
+
+    <section class="panel">
+
+        <div class="buttons" style="margin-top:0">
+
+            <button id="startButton" class="primary">
+                ▶ Iniciar conversa
+            </button>
+
+            <button id="stopButton" class="danger" disabled>
+                ■ Interromper
+            </button>
+
+            <button id="copyButton" disabled>
+                Copiar conversa
+            </button>
+
+            <button id="exportButton" disabled>
+                Exportar Markdown
+            </button>
+
+            <button id="clearButton" disabled>
+                Limpar
+            </button>
+
+        </div>
+
+        <label class="toggle">
+            <input type="checkbox" id="autoScroll" checked>
+            Rolagem automática
+        </label>
+
+    </section>
+
+    <section class="panel status-panel">
+
+        <div class="status-line">
+            <span id="status">Pronto para iniciar.</span>
+            <span id="counter">0 / 0 gerações</span>
+        </div>
+
+        <div class="progress">
+            <div id="progressBar"></div>
+        </div>
+
+    </section>
+
+    <main id="chat" class="chat" aria-label="Conversa">
+
+        <div class="empty">
+            A conversa entre os LLMs aparecerá aqui.
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+"use strict";
+
+// =============================================
+// ESTADO
+// =============================================
+
+const $ = id => document.getElementById(id);
+
+let running = false;
+let controller = null;
+let transcript = [];
+let experiment = null;
+let completed = 0;
+let totalTokens = 0;
+let currentMessage = null;
+
+const STORAGE_KEY = "llm-arena-config-v1";
+
+const SETTINGS = [
+    "nameA", "modelA", "urlA",
+    "nameB", "modelB", "urlB",
+    "initialPrompt", "generations",
+    "firstModel", "maxTokens",
+    "systemPrompt", "contextMode",
+    "deepseekThinking", "autoScroll"
+];
+
+// =============================================
+// CONFIGURAÇÕES
+// =============================================
+
+function saveSettings() {
+
+    const settings = {};
+
+    for (const id of SETTINGS) {
+        const element = $(id);
+
+        settings[id] = element.type === "checkbox"
+            ? element.checked
+            : element.value;
+    }
+
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(settings)
+        );
+    } catch (error) {
+        console.warn("Não foi possível salvar as configurações.");
+    }
+}
+
+function loadSettings() {
+
+    try {
+
+        const settings = JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "{}"
+        );
+
+        for (const id of SETTINGS) {
+
+            if (!Object.hasOwn(settings, id)) {
+                continue;
+            }
+
+            const element = $(id);
+
+            if (element.type === "checkbox") {
+                element.checked = Boolean(settings[id]);
+            } else {
+                element.value = settings[id];
+            }
+        }
+
+    } catch (error) {
+        console.warn("Não foi possível restaurar as configurações.");
+    }
+}
+
+function readModels() {
+
+    return ["A", "B"].map((suffix, index) => ({
+        index,
+        name: $("name" + suffix).value.trim(),
+        model: $("model" + suffix).value.trim(),
+        url: $("url" + suffix).value.trim(),
+        key: $("key" + suffix).value.trim()
+    }));
+}
+
+function validateModels(models) {
+
+    for (const model of models) {
+
+        if (!model.name || !model.model || !model.url) {
+            throw new Error(
+                "Preencha nome, modelo e URL dos dois LLMs."
+            );
+        }
+
+        let parsed;
+
+        try {
+            parsed = new URL(model.url);
+        } catch {
+            throw new Error(
+                `URL inválida para ${model.name}.`
+            );
+        }
+
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+            throw new Error(
+                `Protocolo inválido para ${model.name}.`
+            );
+        }
+
+        if (parsed.username || parsed.password) {
+            throw new Error(
+                "Não inclua credenciais na URL da API."
+            );
+        }
+
+        if (
+            parsed.protocol !== "https:" &&
+            !["localhost", "127.0.0.1", "[::1]"]
+                .includes(parsed.hostname)
+        ) {
+            throw new Error(
+                `Utilize HTTPS para acessar ${model.name}.`
+            );
+        }
+
+        if (
+            ["api.openai.com", "api.deepseek.com"]
+                .includes(parsed.hostname) &&
+            !model.key
+        ) {
+            throw new Error(
+                `Informe a API Key de ${model.name}.`
+            );
+        }
+    }
+}
+
+// =============================================
+// INTERFACE
+// =============================================
+
+function dateTime(date = new Date()) {
+    return date.toLocaleString("pt-BR");
+}
+
+function scrollChat() {
+
+    if (!$("autoScroll").checked) {
+        return;
+    }
+
+    window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant"
+    });
+}
+
+function setStatus(text, error = false) {
+
+    $("status").textContent = text;
+
+    $("status").classList.toggle("error", error);
+}
+
+function updateProgress(total) {
+
+    const percent = total > 0
+        ? completed / total * 100
+        : 0;
+
+    $("counter").textContent =
+        `${completed} / ${total} gerações` +
+        (totalTokens
+            ? ` · ${totalTokens.toLocaleString("pt-BR")} tokens`
+            : "");
+
+    $("progressBar").style.width = `${percent}%`;
+}
+
+function updateButtons() {
+
+    $("configuration").disabled = running;
+    $("startButton").disabled = running;
+    $("stopButton").disabled = !running;
+
+    const hasConversation = experiment !== null;
+
+    $("copyButton").disabled = !hasConversation;
+    $("exportButton").disabled = !hasConversation;
+
+    $("clearButton").disabled =
+        running || !hasConversation;
+}
+
+function addSystemMessage(text) {
+
+    const element = document.createElement("div");
+
+    element.className = "system-message";
+    element.textContent = text;
+
+    $("chat").appendChild(element);
+
+    scrollChat();
+}
+
+function createMessage(model, generation) {
+
+    const entry = {
+        generation,
+        name: model.name,
+        model: model.model,
+        index: model.index,
+        time: dateTime(),
+        text: "",
+        duration: 0,
+        usage: null,
+        finishReason: "",
+        state: "generating"
+    };
+
+    transcript.push(entry);
+
+    const element = document.createElement("article");
+
+    element.className =
+        `message ${model.index === 0 ? "a" : "b"} generating`;
+
+    element.innerHTML = `
+        <div class="message-header">
+            <div>
+                <div class="message-name"></div>
+                <div class="message-model"></div>
+            </div>
+            <div class="message-time"></div>
+        </div>
+        <div class="message-content"></div>
+        <div class="message-footer">Aguardando resposta...</div>
+    `;
+
+    element.querySelector(".message-name")
+        .textContent = model.name;
+
+    element.querySelector(".message-model")
+        .textContent = model.model;
+
+    element.querySelector(".message-time")
+        .textContent = `${entry.time} · #${generation}`;
+
+    $("chat").appendChild(element);
+
+    scrollChat();
+
+    return {
+        entry,
+        element,
+        content: element.querySelector(".message-content"),
+        footer: element.querySelector(".message-footer")
+    };
+}
+
+// =============================================
+// PROMPTS E HISTÓRICO
+// =============================================
+
+function buildSystemPrompt(template, self, other) {
+
+    return template
+        .replaceAll("{self}", () => self)
+        .replaceAll("{other}", () => other);
+}
+
+function createHistories(models, systemPrompt) {
+
+    return models.map((model, index) => {
+
+        const prompt = buildSystemPrompt(
+            systemPrompt,
+            model.name,
+            models[1 - index].name
+        );
+
+        return [{
+            role: "system",
+            content: prompt
+        }];
+    });
+}
+
+// =============================================
+// API CHAT COMPLETIONS COM STREAMING SSE
+// =============================================
+
+async function streamCompletion(
+    model,
+    messages,
+    options,
+    onToken,
+    onThinking,
+    signal
+) {
+
+    const headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream"
+    };
+
+    if (model.key) {
+        headers.Authorization = `Bearer ${model.key}`;
+    }
+
+    const payload = {
+        model: model.model,
+        messages,
+        stream: true
+    };
+
+    const hostname = new URL(model.url).hostname;
+
+    // OpenAI utiliza max_completion_tokens.
+    // DeepSeek e a maioria das APIs compatíveis
+    // utilizam max_tokens.
+
+    if (hostname === "api.openai.com") {
+
+        payload.max_completion_tokens = options.maxTokens;
+
+    } else {
+
+        payload.max_tokens = options.maxTokens;
+    }
+
+    // Solicita contabilização de tokens ao fim do stream.
+    // Alguns outros provedores não suportam esta opção.
+
+    if (
+        hostname === "api.openai.com" ||
+        hostname === "api.deepseek.com"
+    ) {
+
+        payload.stream_options = {
+            include_usage: true
+        };
+    }
+
+    // Parâmetro específico do DeepSeek.
+
+    if (hostname === "api.deepseek.com") {
+
+        payload.thinking = {
+            type: options.deepseekThinking
+        };
+    }
+
+    let response;
+
+    try {
+
+        response = await fetch(model.url, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload),
+            signal,
+            cache: "no-store",
+            credentials: "omit",
+            redirect: "error",
+            referrerPolicy: "no-referrer"
+        });
+
+    } catch (error) {
+
+        if (signal.aborted) {
+            throw error;
+        }
+
+        throw new Error(
+            "Falha de conexão. Verifique a URL, " +
+            "a rede e a política CORS do provedor."
+        );
+    }
+
+    if (!response.ok) {
+
+        let detail = "";
+
+        try {
+
+            const text = await response.text();
+
+            try {
+
+                const json = JSON.parse(text);
+
+                detail =
+                    json.error?.message ||
+                    json.message ||
+                    text;
+
+            } catch {
+                detail = text;
+            }
+
+        } catch {
+            detail = response.statusText;
+        }
+
+        if (model.key) {
+            detail = String(detail)
+                .split(model.key)
+                .join("[CHAVE OCULTADA]");
+        }
+
+        throw new Error(
+            `HTTP ${response.status}: ` +
+            String(detail).slice(0, 1500)
+        );
+    }
+
+    if (!response.body) {
+
+        throw new Error(
+            "O navegador não recebeu um stream válido."
+        );
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+
+    let buffer = "";
+    let text = "";
+    let thinking = "";
+    let usage = null;
+    let finishReason = "";
+    let doneReceived = false;
+
+    // Processa uma linha SSE.
+    // O buffer preserva eventos divididos entre
+    // diferentes pacotes recebidos pela rede.
+
+    function processLine(line) {
+
+        if (doneReceived) {
+            return;
+        }
+
+        line = line.trim();
+
+        if (!line.startsWith("data:")) {
+            return;
+        }
+
+        const data = line.slice(5).trim();
+
+        if (!data) {
+            return;
+        }
+
+        if (data === "[DONE]") {
+
+            doneReceived = true;
+            return;
+        }
+
+        let chunk;
+
+        try {
+
+            chunk = JSON.parse(data);
+
+        } catch {
+
+            throw new Error(
+                "Evento SSE inválido recebido da API."
+            );
+        }
+
+        if (chunk.error) {
+
+            throw new Error(
+                chunk.error.message ||
+                "Erro retornado durante o streaming."
+            );
+        }
+
+        if (chunk.usage) {
+            usage = chunk.usage;
+        }
+
+        const choice = chunk.choices?.[0];
+
+        if (!choice) {
+            return;
+        }
+
+        if (choice.finish_reason) {
+            finishReason = choice.finish_reason;
+        }
+
+        const delta = choice.delta || {};
+
+        // Alguns modelos enviam eventos de raciocínio
+        // antes da resposta final.
+
+        if (
+            typeof delta.reasoning_content === "string" &&
+            delta.reasoning_content
+        ) {
+
+            thinking += delta.reasoning_content;
+
+            onThinking(thinking.length);
+        }
+
+        // Apenas o conteúdo da resposta é mostrado
+        // e encaminhado ao outro participante.
+
+        if (
+            typeof delta.content === "string" &&
+            delta.content
+        ) {
+
+            text += delta.content;
+
+            onToken(text);
+        }
+    }
+
+    try {
+
+        while (!doneReceived) {
+
+            const result = await reader.read();
+
+            if (result.done) {
+
+                buffer += decoder.decode();
+
+                if (buffer.trim()) {
+                    processLine(buffer);
+                }
+
+                break;
+            }
+
+            buffer += decoder.decode(
+                result.value,
+                { stream: true }
+            );
+
+            let newline;
+
+            while (
+                !doneReceived &&
+                (newline = buffer.indexOf("\n")) !== -1
+            ) {
+
+                const line = buffer.slice(0, newline);
+
+                buffer = buffer.slice(newline + 1);
+
+                processLine(line);
+            }
+        }
+
+    } finally {
+
+        try {
+            await reader.cancel();
+        } catch {
+            // Stream já encerrado ou cancelado.
+        }
+
+        reader.releaseLock();
+    }
+
+    if (signal.aborted) {
+
+        throw new DOMException(
+            "Operação interrompida",
+            "AbortError"
+        );
+    }
+
+    if (!doneReceived && !finishReason) {
+
+        throw new Error(
+            "A conexão terminou antes do fim da resposta."
+        );
+    }
+
+    if (
+        finishReason &&
+        !["stop", "length"].includes(finishReason)
+    ) {
+
+        throw new Error(
+            `Resposta encerrada pela API: ${finishReason}.`
+        );
+    }
+
+    if (!text.trim()) {
+
+        throw new Error(
+            "O modelo não retornou texto. " +
+            "Verifique o limite de tokens e o modo de raciocínio."
+        );
+    }
+
+    return {
+        text,
+        usage,
+        finishReason,
+        thinkingLength: thinking.length
+    };
+}
+
+// =============================================
+// EXECUÇÃO DA CONVERSA
+// =============================================
+
+async function startConversation() {
+
+    if (running) {
+        return;
+    }
+
+    const models = readModels();
+
+    const initialPrompt =
+        $("initialPrompt").value.trim();
+
+    const generations =
+        Number($("generations").value);
+
+    const maxTokens =
+        Number($("maxTokens").value);
+
+    const contextMode =
+        $("contextMode").value;
+
+    const systemPrompt =
+        $("systemPrompt").value.trim();
+
+    const deepseekThinking =
+        $("deepseekThinking").value;
+
+    try {
+
+        validateModels(models);
+
+        if (!initialPrompt) {
+
+            throw new Error(
+                "Digite uma frase inicial."
+            );
+        }
+
+        if (
+            !Number.isInteger(generations) ||
+            generations < 1 ||
+            generations > 1000
+        ) {
+
+            throw new Error(
+                "Informe entre 1 e 1000 gerações."
+            );
+        }
+
+        if (
+            !Number.isInteger(maxTokens) ||
+            maxTokens < 128 ||
+            maxTokens > 65536
+        ) {
+
+            throw new Error(
+                "Informe entre 128 e 65536 tokens por geração."
+            );
+        }
+
+    } catch (error) {
+
+        setStatus(error.message, true);
+        return;
+    }
+
+    if (experiment !== null) {
+
+        const confirmed = confirm(
+            "Iniciar uma nova conversa substituirá " +
+            "a conversa atual. Deseja continuar?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+    }
+
+    saveSettings();
+
+    running = true;
+    completed = 0;
+    totalTokens = 0;
+    transcript = [];
+    currentMessage = null;
+
+    controller = new AbortController();
+
+    const signal = controller.signal;
+
+    let nextModel;
+
+    if ($("firstModel").value === "random") {
+
+        nextModel = Math.random() < 0.5 ? 0 : 1;
+
+    } else {
+
+        nextModel = Number($("firstModel").value);
+    }
+
+    const firstIndex = nextModel;
+
+    experiment = {
+        initialPrompt,
+        generations,
+        maxTokens,
+        contextMode,
+        systemPrompt,
+        deepseekThinking,
+        startedAt: dateTime(),
+        endedAt: null,
+        firstModel: models[firstIndex].name,
+        status: "Em execução",
+
+        // Nunca inclui as chaves no relatório.
+
+        models: models.map(model => ({
+            name: model.name,
+            model: model.model
+        }))
+    };
+
+    const histories = createHistories(
+        models,
+        systemPrompt
+    );
+
+    const options = {
+        maxTokens,
+        deepseekThinking
+    };
+
+    let incoming = initialPrompt;
+
+    $("chat").replaceChildren();
+
+    $("apiSettings").open = false;
+
+    updateButtons();
+    updateProgress(generations);
+
+    addSystemMessage(
+        "Conversa iniciada em " +
+        experiment.startedAt +
+        "\n\nFrase inicial:\n" +
+        initialPrompt +
+        "\n\n" +
+        models[firstIndex].name +
+        " começa a conversa."
+    );
+
+    try {
+
+        for (
+            let generation = 1;
+            generation <= generations;
+            generation++
+        ) {
+
+            if (signal.aborted) {
+                break;
+            }
+
+            const model = models[nextModel];
+
+            let history = histories[nextModel];
+
+            // No modo sem memória, conserva somente
+            // o prompt de sistema.
+
+            if (contextMode === "last") {
+
+                history = [
+                    histories[nextModel][0]
+                ];
+            }
+
+            // Na primeira participação do segundo LLM,
+            // informa também o tema inicial.
+            // Assim ambos conhecem o objetivo original.
+
+            let userMessage = incoming;
+
+            if (
+                generation === 2 &&
+                contextMode === "full"
+            ) {
+
+                userMessage =
+                    "Frase inicial do experimento:\n" +
+                    initialPrompt +
+                    "\n\nMensagem de " +
+                    models[firstIndex].name +
+                    ":\n" +
+                    incoming;
+            }
+
+            history.push({
+                role: "user",
+                content: userMessage
+            });
+
+            setStatus(
+                `${model.name} — geração ` +
+                `${generation} de ${generations}...`
+            );
+
+            const message = createMessage(
+                model,
+                generation
+            );
+
+            currentMessage = message;
+
+            const started = performance.now();
+
+            const result = await streamCompletion(
+
+                model,
+                history,
+                options,
+
+                // Atualiza a caixa enquanto os
+                // fragmentos de texto chegam.
+
+                partialText => {
+
+                    message.entry.text = partialText;
+
+                    message.content.textContent =
+                        partialText;
+
+                    message.footer.textContent =
+                        "Gerando resposta...";
+
+                    scrollChat();
+                },
+
+                // Feedback quando o modelo está
+                // raciocinando, antes da resposta.
+
+                thinkingLength => {
+
+                    if (!message.entry.text) {
+
+                        message.footer.textContent =
+                            "Raciocinando... (" +
+                            thinkingLength.toLocaleString("pt-BR") +
+                            " caracteres)";
+                    }
+
+                    scrollChat();
+                },
+
+                signal
+            );
+
+            const elapsed =
+                (performance.now() - started) / 1000;
+
+            // Guarda a resposta como assistant na memória
+            // do modelo que acabou de responder.
+
+            history.push({
+                role: "assistant",
+                content: result.text
+            });
+
+            message.entry.text = result.text;
+
+            message.entry.duration = elapsed;
+
+            message.entry.usage = result.usage;
+
+            message.entry.finishReason =
+                result.finishReason;
+
+            message.entry.state = "completed";
+
+            message.element.classList.remove(
+                "generating"
+            );
+
+            let footer =
+                `${elapsed.toFixed(1)} s`;
+
+            if (result.usage?.total_tokens != null) {
+
+                const tokens =
+                    Number(result.usage.total_tokens);
+
+                if (Number.isFinite(tokens)) {
+
+                    totalTokens += tokens;
+
+                    footer +=
+                        ` · ${tokens.toLocaleString("pt-BR")} tokens`;
+                }
+            }
+
+            if (result.finishReason === "length") {
+
+                footer +=
+                    " · Limite de tokens atingido";
+            }
+
+            message.footer.textContent = footer;
+
+            currentMessage = null;
+
+            completed++;
+
+            updateProgress(generations);
+
+            // A saída de um modelo se torna a entrada
+            // do outro, sem resumo ou reformulação.
+
+            incoming = result.text;
+
+            nextModel = 1 - nextModel;
+
+            scrollChat();
+        }
+
+        if (signal.aborted) {
+
+            experiment.status = "Interrompida";
+
+            setStatus(
+                "Conversa interrompida pelo usuário."
+            );
+
+            addSystemMessage(
+                "Conversa interrompida em " + dateTime()
+            );
+
+        } else {
+
+            experiment.status = "Concluída";
+
+            setStatus(
+                "Conversa concluída com sucesso."
+            );
+
+            addSystemMessage(
+                `Conversa concluída.\n` +
+                `${completed} gerações realizadas.\n` +
+                dateTime()
+            );
+        }
+
+    } catch (error) {
+
+        if (currentMessage) {
+
+            currentMessage.element.classList.remove(
+                "generating"
+            );
+
+            currentMessage.entry.state =
+                signal.aborted ? "cancelled" : "error";
+
+            currentMessage.footer.textContent =
+                signal.aborted
+                    ? "Geração interrompida"
+                    : "Geração incompleta";
+        }
+
+        if (signal.aborted) {
+
+            experiment.status = "Interrompida";
+
+            setStatus(
+                "Conversa interrompida pelo usuário."
+            );
+
+            addSystemMessage(
+                "Conversa interrompida em " + dateTime()
+            );
+
+        } else {
+
+            experiment.status = "Erro";
+
+            let detail = String(error.message);
+
+            // Evita mostrar chaves em eventuais
+            // mensagens de erro retornadas pela API.
+
+            for (const model of models) {
+
+                if (model.key) {
+
+                    detail = detail
+                        .split(model.key)
+                        .join("[CHAVE OCULTADA]");
+                }
+            }
+
+            const failedModel =
+                models[nextModel].name;
+
+            setStatus(
+                `Erro em ${failedModel}: ${detail}`,
+                true
+            );
+
+            addSystemMessage(
+                `Erro em ${failedModel}:\n${detail}`
+            );
+        }
+
+    } finally {
+
+        experiment.endedAt = dateTime();
+
+        // Limpa as cópias das chaves usadas
+        // durante a execução.
+
+        for (const model of models) {
+            model.key = "";
+        }
+
+        currentMessage = null;
+        running = false;
+        controller = null;
+
+        updateButtons();
+        scrollChat();
+    }
+}
+
+// =============================================
+// INTERRUPÇÃO
+// =============================================
+
+function stopConversation() {
+
+    if (!controller || !running) {
+        return;
+    }
+
+    setStatus("Interrompendo a geração atual...");
+
+    $("stopButton").disabled = true;
+
+    controller.abort();
+}
+
+// =============================================
+// EXPORTAÇÃO MARKDOWN
+// =============================================
+
+function conversationMarkdown() {
+
+    if (!experiment) {
+        return "";
+    }
+
+    const lines = [
+        "# LLM Arena — Conversa entre LLMs",
+        "",
+        `- Início: ${experiment.startedAt}`,
+        `- Término: ${experiment.endedAt || "Em andamento"}`,
+        `- Status: ${experiment.status}`,
+        `- Primeiro participante: ${experiment.firstModel}`,
+        `- Gerações previstas: ${experiment.generations}`,
+        `- Gerações concluídas: ${completed}`,
+        `- Tokens contabilizados: ${totalTokens}`,
+        `- Limite de tokens: ${experiment.maxTokens}`,
+        `- Contexto: ${experiment.contextMode}`,
+        "",
+        "## Participantes",
+        ""
+    ];
+
+    for (const model of experiment.models) {
+
+        lines.push(
+            `- ${model.name} (${model.model})`
+        );
+    }
+
+    lines.push(
+        "",
+        "## Frase inicial",
+        "",
+        experiment.initialPrompt,
+        "",
+        "## Prompt de sistema",
+        "",
+        experiment.systemPrompt,
+        "",
+        "## Conversa",
+        ""
+    );
+
+    for (const entry of transcript) {
+
+        lines.push(
+            `### ${entry.generation}. ${entry.name}`,
+            "",
+            `*${entry.time} — ${entry.model}*`,
+            "",
+            entry.text || "(Sem resposta)",
+            ""
+        );
+
+        if (entry.state !== "completed") {
+
+            lines.push(
+                "*Resposta incompleta.*",
+                ""
+            );
+        }
+
+        if (entry.finishReason === "length") {
+
+            lines.push(
+                "*Limite de tokens atingido.*",
+                ""
+            );
+        }
+
+        if (entry.duration) {
+
+            lines.push(
+                `*Duração: ${entry.duration.toFixed(1)} s*`,
+                ""
+            );
+        }
+
+        lines.push("---", "");
+    }
+
+    return lines.join("\n");
+}
+
+async function copyConversation() {
+
+    const markdown = conversationMarkdown();
+
+    try {
+
+        await navigator.clipboard.writeText(markdown);
+
+        const button = $("copyButton");
+
+        button.textContent = "✓ Copiado!";
+
+        setTimeout(() => {
+
+            button.textContent = "Copiar conversa";
+
+        }, 1800);
+
+    } catch {
+
+        alert(
+            "Não foi possível acessar a área de " +
+            "transferência. Utilize Exportar Markdown."
+        );
+    }
+}
+
+function exportConversation() {
+
+    const markdown = conversationMarkdown();
+
+    const blob = new Blob(
+        [markdown],
+        { type: "text/markdown;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    const timestamp = new Date()
+        .toISOString()
+        .replace(/[:.]/g, "-");
+
+    link.href = url;
+
+    link.download =
+        `llm-arena-${timestamp}.md`;
+
+    document.body.appendChild(link);
+
+    link.click();
+    link.remove();
+
+    setTimeout(() => {
+
+        URL.revokeObjectURL(url);
+
+    }, 1000);
+}
+
+// =============================================
+// LIMPAR CONVERSA
+// =============================================
+
+function clearConversation() {
+
+    if (running) {
+        return;
+    }
+
+    transcript = [];
+    experiment = null;
+    completed = 0;
+    totalTokens = 0;
+
+    $("chat").innerHTML = `
+        <div class="empty">
+            A conversa entre os LLMs aparecerá aqui.
+        </div>
+    `;
+
+    setStatus("Pronto para iniciar.");
+
+    updateProgress(0);
+    updateButtons();
+}
+
+// =============================================
+// INICIALIZAÇÃO
+// =============================================
+
+loadSettings();
+
+for (const id of SETTINGS) {
+
+    $(id).addEventListener(
+        "change",
+        saveSettings
+    );
+}
+
+$("startButton").addEventListener(
+    "click",
+    startConversation
+);
+
+$("stopButton").addEventListener(
+    "click",
+    stopConversation
+);
+
+$("copyButton").addEventListener(
+    "click",
+    copyConversation
+);
+
+$("exportButton").addEventListener(
+    "click",
+    exportConversation
+);
+
+$("clearButton").addEventListener(
+    "click",
+    clearConversation
+);
+
+window.addEventListener("beforeunload", event => {
+
+    if (running) {
+
+        event.preventDefault();
+
+        event.returnValue = "";
+    }
+});
+
+updateButtons();
+
+</script>
+
+</body>
+</html>
